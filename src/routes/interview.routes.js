@@ -8,6 +8,7 @@ import {
     submitVoiceAnswer,
     submitCode,
     endInterview,
+    abandonInterview,
     getInterview,
     transcribeOnly,
     speakText,
@@ -31,6 +32,7 @@ router.post('/:id/answer', submitTextAnswer);
 router.post('/:id/answer-audio', uploadAudio, submitVoiceAnswer);
 router.post('/:id/code', submitCode);
 router.post('/:id/end', endInterview);
+router.post('/:id/abandon', abandonInterview);
 router.get('/:id', getInterview);
 router.post('/:id/speak', speakText);
 

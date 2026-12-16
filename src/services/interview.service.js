@@ -2,7 +2,7 @@ import Interview from '../models/Interview.model.js';
 import User from '../models/User.model.js';
 import emailService from './email/email.service.js';
 import { askGemini } from './gemini.service.js';
-import { generateAudio } from './murf.service.js';
+import { generateAudio } from './elevenlabs.service.js';
 import { parseGeminiJSON } from '../utils/prompts.utils.js';
 import {
     GENERATE_QUESTIONS_PROMPT,
@@ -284,6 +284,31 @@ export const endInterview = async (interviewId, userId) => {
         feedback,
         overallScore: feedback.overallScore,
     };
+};
+
+// Stop an in-progress session without running Gemini evaluation. The session
+// remains visible in history with a zero score so the candidate can see that
+// it was ended early.
+export const abandonInterview = async (interviewId, userId) => {
+    const interview = await Interview.findOne({ _id: interviewId, userId });
+    if (!interview) {
+        const error = new Error('Interview not found');
+        error.statusCode = 404;
+        throw error;
+    }
+    if (interview.status === 'completed') return interview;
+
+    interview.status = 'cancelled';
+    interview.overallScore = 0;
+    interview.feedback = {
+        overallScore: 0,
+        categoryScores: {},
+        strengths: [],
+        areasOfImprovement: ['Interview ended before completion.'],
+        finalAssessment: 'This interview was ended early and was not evaluated.',
+    };
+    await interview.save();
+    return interview;
 };
 
 export const scheduleInterview = async (userId, { role, resumeText, scheduledAt, timezone, interviewType, duration }) => {

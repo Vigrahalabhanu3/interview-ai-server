@@ -5,7 +5,7 @@ export const getHistory = async (req, res, next) => {
         const page = parseInt(req.query.page) || 1;
         const limit = parseInt(req.query.limit) || 10;
 
-        const result = await historyService.getUserHistory(req.user._id, page, limit);
+        const result = await historyService.getUserHistory(req.user._id, page, limit, req.query.search, req.query.status);
         return res.json({ success: true, data: result });
     } catch (error) {
         next(error);

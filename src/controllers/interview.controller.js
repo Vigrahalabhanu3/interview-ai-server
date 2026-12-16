@@ -1,6 +1,8 @@
 import * as interviewService from '../services/interview.service.js';
 import { transcribeAudio } from '../services/assemblyai.service.js';
-import { streamAudio } from '../services/murf.service.js';
+import { streamAudio } from '../services/elevenlabs.service.js';
+
+const speechRequests = new Map();
 
 export const startInterview = async (req, res, next) => {
     try {
@@ -110,6 +112,15 @@ export const endInterview = async (req, res, next) => {
     }
 };
 
+export const abandonInterview = async (req, res, next) => {
+    try {
+        const result = await interviewService.abandonInterview(req.params.id, req.user._id);
+        return res.json({ success: true, data: result });
+    } catch (error) {
+        next(error);
+    }
+};
+
 export const getInterview = async (req, res, next) => {
     try {
         const interview = await interviewService.getInterviewById(
@@ -144,9 +155,16 @@ export const speakText = async (req, res, next) => {
     try {
         const { text } = req.body;
 
-        if (!text) {
-            return res.status(400).json({ success: false, message: 'No text provided for speech.' });
+        if (typeof text !== 'string' || !text.trim() || text.length > 2000) {
+            return res.status(400).json({ success: false, message: 'Speech text must be between 1 and 2000 characters.' });
         }
+
+        const userId = String(req.user._id);
+        const now = Date.now();
+        const recent = (speechRequests.get(userId) || []).filter((time) => now - time < 60_000);
+        if (recent.length >= 10) return res.status(429).json({ success: false, message: 'Please wait before generating more speech.' });
+        recent.push(now);
+        speechRequests.set(userId, recent);
 
         await streamAudio(text, res);
     } catch (error) {

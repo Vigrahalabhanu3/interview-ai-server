@@ -1,23 +1,34 @@
 import Interview from '../models/Interview.model.js';
 
-export const getUserHistory = async (userId, page = 1, limit = 10) => {
-    const skip = (page - 1) * limit;
+export const getUserHistory = async (userId, page = 1, limit = 10, search = '', status = 'all') => {
+    const safePage = Math.max(1, Number(page) || 1);
+    const safeLimit = Math.min(100, Math.max(1, Number(limit) || 10));
+    const filter = { userId };
+    const query = String(search).trim().slice(0, 100);
+    if (query) {
+        filter.role = { $regex: query.replace(/[^a-zA-Z0-9 ]/g, '\$&'), $options: 'i' };
+    }
+    if (status === 'completed') filter.status = 'completed';
+    if (status === 'in_progress') filter.status = { $ne: 'completed' };
 
-    const [entries, totalEntries] = await Promise.all([
-        Interview.find({ userId })
-            .sort({ createdAt: -1 })
-            .skip(skip)
-            .limit(limit)
-            .select('role status overallScore totalQuestions createdAt scheduledAt timezone duration interviewType'),
-
+    const [entries, totalEntries, totalAll, completedAll, scored] = await Promise.all([
+        Interview.find(filter).sort({ createdAt: -1 }).skip((safePage - 1) * safeLimit)
+            .limit(safeLimit).select('role status overallScore totalQuestions createdAt scheduledAt timezone duration interviewType'),
+        Interview.countDocuments(filter),
         Interview.countDocuments({ userId }),
+        Interview.countDocuments({ userId, status: 'completed' }),
+        Interview.aggregate([
+            { $match: { userId, status: 'completed', overallScore: { $type: 'number' } } },
+            { $group: { _id: null, average: { $avg: '$overallScore' } } },
+        ]),
     ]);
 
     return {
         entries,
         totalEntries,
-        totalPages: Math.ceil(totalEntries / limit),
-        currentPage: page,
+        totalPages: Math.max(1, Math.ceil(totalEntries / safeLimit)),
+        currentPage: safePage,
+        summary: { total: totalAll, completed: completedAll, averageScore: Math.round(scored[0]?.average || 0) },
     };
 };
 
