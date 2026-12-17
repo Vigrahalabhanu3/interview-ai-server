@@ -78,8 +78,8 @@ export async function generateAudio(text, voiceId) {
     return (await getAudio(text, voiceId)).toString('base64');
 }
 
-export async function streamAudio(text, res) {
-    const audio = await getAudio(text);
+export async function streamAudio(text, res, voiceId) {
+    const audio = await getAudio(text, voiceId);
     res.setHeader('Content-Type', 'audio/mpeg');
     res.setHeader('Content-Length', audio.length);
     res.send(audio);

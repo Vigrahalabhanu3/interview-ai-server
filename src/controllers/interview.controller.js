@@ -154,7 +154,7 @@ export const transcribeOnly = async (req, res, next) => {
 
 export const speakText = async (req, res, next) => {
     try {
-        const { text } = req.body;
+        const { text, voiceGender } = req.body;
 
         if (typeof text !== 'string' || !text.trim() || text.length > 2000) {
             return res.status(400).json({ success: false, message: 'Speech text must be between 1 and 2000 characters.' });
@@ -167,7 +167,10 @@ export const speakText = async (req, res, next) => {
         recent.push(now);
         speechRequests.set(userId, recent);
 
-        await streamAudio(text, res);
+        const voiceId = voiceGender === 'male'
+            ? process.env.ELEVENLABS_MALE_VOICE_ID
+            : process.env.ELEVENLABS_FEMALE_VOICE_ID;
+        await streamAudio(text, res, voiceId);
     } catch (error) {
         next(error);
     }
