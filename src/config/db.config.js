@@ -9,13 +9,16 @@ import mongoose from 'mongoose';
 
 const connectDB = async () => {
   try {
+    if (process.env.NODE_ENV === 'production' && !process.env.MONGODB_URI) {
+      throw new Error('MONGODB_URI is required in production');
+    }
     const mongoURI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/ai-mock-interview';
     let conn;
     try {
       conn = await mongoose.connect(mongoURI);
     } catch (err) {
       const localURI = 'mongodb://127.0.0.1:27017/ai-mock-interview';
-      if (mongoURI !== localURI) {
+      if (process.env.NODE_ENV !== 'production' && mongoURI !== localURI) {
         console.error(`Primary MongoDB Connection failed (${err.message}). Connecting to local MongoDB...`);
         conn = await mongoose.connect(localURI);
       } else {

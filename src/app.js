@@ -71,7 +71,7 @@ app.use(express.json({ limit: '10mb' }));
 app.get(['/', '/api'], (req, res) => {
   res.json({
     status: 'OK',
-    message: 'AI Mock Interview API is live 24/7 on Vercel!',
+    message: 'AI Mock Interview API is running',
     endpoints: {
       health: '/api/health',
       auth: '/api/auth/login',

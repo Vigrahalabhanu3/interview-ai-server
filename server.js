@@ -15,22 +15,19 @@ import app from "./src/app.js";
 import connectDB from "./src/config/db.config.js";
 import { startEmailReminderScheduler } from "./src/services/email/reminder.scheduler.js";
 
-// Initiate MongoDB connection for serverless/traditional runtime
-connectDB()
-  .then(() => {
-    // Start automated email reminder scheduler
-    startEmailReminderScheduler();
-  })
-  .catch((err) => console.error("MongoDB connection error:", err.message));
-
 const PORT = process.env.PORT || 5005;
 
-// Only start HTTP listener if not running in Vercel Serverless environment
+// Only report the service as live after MongoDB is ready.
 if (!process.env.VERCEL) {
-  app.listen(PORT, () => {
-    console.error(`\n Server is running on port ${PORT}`);
-    console.error(` Environment: ${process.env.NODE_ENV || "development"}`);
-    console.error(` URL: http://localhost:${PORT}\n`);
+  connectDB().then(() => {
+    startEmailReminderScheduler();
+    app.listen(PORT, '0.0.0.0', () => {
+      console.error(`Server is running on port ${PORT}`);
+      console.error(`Environment: ${process.env.NODE_ENV || "development"}`);
+    });
+  }).catch((err) => {
+    console.error("MongoDB connection error:", err.message);
+    process.exitCode = 1;
   });
 }
 
