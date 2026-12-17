@@ -6,7 +6,7 @@ const speechRequests = new Map();
 
 export const startInterview = async (req, res, next) => {
     try {
-        const { role, resumeText, totalQuestions } = req.body;
+        const { role, resumeText, totalQuestions, voiceGender } = req.body;
 
         if (!role) {
             return res.status(400).json({ success: false, message: 'Please select a role for the interview.' });
@@ -20,7 +20,8 @@ export const startInterview = async (req, res, next) => {
             role,
             resumeText,
             req.user.name,
-            totalQuestions || 5
+            totalQuestions || 5,
+            voiceGender === 'male' ? 'male' : 'female'
         );
 
         return res.status(201).json({ success: true, data: result });

@@ -39,6 +39,11 @@ const interviewSchema = new mongoose.Schema(
             type: String,
             default: 'Technical & Behavioral Voice',
         },
+        voiceGender: {
+            type: String,
+            enum: ['male', 'female'],
+            default: 'female',
+        },
         duration: {
             type: Number,
             default: 30, // in minutes

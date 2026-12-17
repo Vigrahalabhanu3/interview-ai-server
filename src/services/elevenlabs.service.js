@@ -5,9 +5,16 @@ const CACHE_LIMIT = 100;
 const audioCache = new Map();
 const pendingAudio = new Map();
 
-function getConfiguration() {
+export function resolveVoiceId(gender = 'female') {
+    const selected = gender === 'male'
+        ? process.env.ELEVENLABS_MALE_VOICE_ID
+        : process.env.ELEVENLABS_FEMALE_VOICE_ID;
+    return selected?.trim() || process.env.ELEVENLABS_VOICE_ID?.trim();
+}
+
+function getConfiguration(voiceIdOverride) {
     const apiKey = process.env.ELEVENLABS_API_KEY?.trim();
-    const voiceId = process.env.ELEVENLABS_VOICE_ID?.trim();
+    const voiceId = voiceIdOverride?.trim() || process.env.ELEVENLABS_VOICE_ID?.trim();
     if (!apiKey || !voiceId) throw new Error('Voice service is not configured.');
     return { apiKey, voiceId, modelId: process.env.ELEVENLABS_MODEL_ID?.trim() || 'eleven_flash_v2_5' };
 }
@@ -33,7 +40,7 @@ async function requestAudio(text, config) {
                 language_code: 'en',
                 voice_settings: {
                     // Keep the interviewer calm and easy to follow.
-                    speed: 0.72,
+                    speed: 0.98,
                     stability: 0.65,
                     similarity_boost: 0.8,
                     style: 0,
@@ -52,9 +59,9 @@ async function requestAudio(text, config) {
     }
 }
 
-async function getAudio(text) {
+async function getAudio(text, voiceId) {
     const speechText = validateText(text);
-    const config = getConfiguration();
+    const config = getConfiguration(voiceId);
     const key = `${config.voiceId}:${config.modelId}:${speechText}`;
     if (audioCache.has(key)) return audioCache.get(key);
     if (pendingAudio.has(key)) return pendingAudio.get(key);
@@ -67,8 +74,8 @@ async function getAudio(text) {
     return pending;
 }
 
-export async function generateAudio(text) {
-    return (await getAudio(text)).toString('base64');
+export async function generateAudio(text, voiceId) {
+    return (await getAudio(text, voiceId)).toString('base64');
 }
 
 export async function streamAudio(text, res) {

@@ -2,7 +2,7 @@ import Interview from '../models/Interview.model.js';
 import User from '../models/User.model.js';
 import emailService from './email/email.service.js';
 import { askGemini } from './gemini.service.js';
-import { generateAudio } from './elevenlabs.service.js';
+import { generateAudio, resolveVoiceId } from './elevenlabs.service.js';
 import { parseGeminiJSON } from '../utils/prompts.utils.js';
 import {
     GENERATE_QUESTIONS_PROMPT,
@@ -14,7 +14,7 @@ import {
 } from '../constants/prompts.js';
 import { resolveCandidateName } from '../utils/user.utils.js';
 
-export const startInterview = async (userId, role, resumeText, candidateName, totalQuestions = 5) => {
+export const startInterview = async (userId, role, resumeText, candidateName, totalQuestions = 5, voiceGender = 'female') => {
     const candidate = await User.findById(userId);
     const resolvedCandidateName = resolveCandidateName(candidate || { name: candidateName });
 
@@ -37,6 +37,7 @@ export const startInterview = async (userId, role, resumeText, candidateName, to
         currentQuestion: 1,
         questions,
         status: 'in_progress',
+        voiceGender,
     });
 
     const greetingPrompt = INTERVIEW_GREETING_PROMPT(role, resolvedCandidateName);
@@ -50,7 +51,7 @@ export const startInterview = async (userId, role, resumeText, candidateName, to
 
     let audioBase64 = null;
     try {
-        audioBase64 = await generateAudio(greeting);
+        audioBase64 = await generateAudio(greeting, resolveVoiceId(voiceGender));
     } catch (audioError) {
         console.error('Audio generation failed, continuing without audio:', audioError.message);
     }
@@ -96,7 +97,7 @@ export const submitAnswer = async (interviewId, userId, answerText) => {
         const farewellText = 'Thank you for completing the interview! I really enjoyed our conversation. Let me prepare your detailed feedback report.';
         let farewellAudio = null;
         try {
-            farewellAudio = await generateAudio(farewellText);
+            farewellAudio = await generateAudio(farewellText, resolveVoiceId(interview.voiceGender));
         } catch (audioError) {
             console.error('Farewell audio failed:', audioError.message);
         }
@@ -122,7 +123,7 @@ export const submitAnswer = async (interviewId, userId, answerText) => {
     const spokenText = `${followUpResponse} ... ${nextQuestion.text}`;
     let audioBase64 = null;
     try {
-        audioBase64 = await generateAudio(spokenText);
+        audioBase64 = await generateAudio(spokenText, resolveVoiceId(interview.voiceGender));
     } catch (audioError) {
         console.error('Audio generation failed, continuing without audio:', audioError.message);
     }
@@ -184,7 +185,7 @@ export const submitCode = async (interviewId, userId, code, language) => {
         const farewellText = 'Thank you for completing the interview! I really enjoyed our conversation. Let me prepare your detailed feedback report.';
         let farewellAudio = null;
         try {
-            farewellAudio = await generateAudio(farewellText);
+            farewellAudio = await generateAudio(farewellText, resolveVoiceId(interview.voiceGender));
         } catch (audioError) {
             console.error('Farewell audio failed:', audioError.message);
         }
@@ -209,7 +210,7 @@ export const submitCode = async (interviewId, userId, code, language) => {
     const spokenText = `${followUpResponse} ... ${nextQuestion.text}`;
     let audioBase64 = null;
     try {
-        audioBase64 = await generateAudio(spokenText);
+        audioBase64 = await generateAudio(spokenText, resolveVoiceId(interview.voiceGender));
     } catch (audioError) {
         console.error('Audio generation failed:', audioError.message);
     }
